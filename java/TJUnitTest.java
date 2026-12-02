@@ -168,7 +168,7 @@ final class TJUnitTest {
   }
 
   static void initBuf(Object buf, int w, int pitch, int h, int pf,
-                      boolean bottomUp) throws Exception {
+                      boolean bottomUp, boolean solid) throws Exception {
     int roffset = TJ.getRedOffset(pf);
     int goffset = TJ.getGreenOffset(pf);
     int boffset = TJ.getBlueOffset(pf);
@@ -219,7 +219,9 @@ final class TJUnitTest {
           index = pitch * (h - row - 1) + col * ps;
         else
           index = pitch * row + col * ps;
-        if (((row / 8) + (col / 8)) % 2 == 0) {
+        if (solid)
+          setVal(buf, index + goffset, maxSample);
+        else if (((row / 8) + (col / 8)) % 2 == 0) {
           if (row < halfway) {
             setVal(buf, index + roffset, maxSample);
             setVal(buf, index + goffset, maxSample);
@@ -288,7 +290,8 @@ final class TJUnitTest {
       int pitch = sm.getScanlineStride();
       DataBufferByte db = (DataBufferByte)wr.getDataBuffer();
       byte[] buf = db.getData();
-      initBuf(buf, img.getWidth(), pitch, img.getHeight(), pf, bottomUp);
+      initBuf(buf, img.getWidth(), pitch, img.getHeight(), pf, bottomUp,
+              false);
     }
   }
 
@@ -331,8 +334,8 @@ final class TJUnitTest {
   }
 
   static boolean checkBuf(Object buf, int w, int pitch, int h, int pf,
-                          int subsamp, TJScalingFactor sf, boolean bottomUp)
-                          throws Exception {
+                          int subsamp, TJScalingFactor sf, boolean bottomUp,
+                          boolean solid) throws Exception {
     int roffset = TJ.getRedOffset(pf);
     int goffset = TJ.getGreenOffset(pf);
     int boffset = TJ.getBlueOffset(pf);
@@ -380,7 +383,7 @@ final class TJUnitTest {
         return true;
       }
 
-      for (int row = 0; row < halfway; row++) {
+      for (int row = 0; row < Math.min(halfway, h); row++) {
         for (int col = 0; col < w; col++) {
           if (bottomUp)
             index = pitch * (h - row - 1) + col * ps;
@@ -391,7 +394,11 @@ final class TJUnitTest {
           int b = getVal(buf, index + boffset, precision);
           int a = aoffset >= 0 ? getVal(buf, index + aoffset, precision) :
                                  maxSample;
-          if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
+          if (solid) {
+            checkVal0(row, col, r, "R");
+            checkValMax(row, col, g, "G");
+            checkVal0(row, col, b, "B");
+          } else if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
             if (row < halfway) {
               checkValMax(row, col, r, "R");
               checkValMax(row, col, g, "G");
@@ -553,7 +560,7 @@ final class TJUnitTest {
       DataBufferByte db = (DataBufferByte)wr.getDataBuffer();
       byte[] buf = db.getData();
       return checkBuf(buf, img.getWidth(), pitch, img.getHeight(), pf, subsamp,
-                      sf, bottomUp);
+                      sf, bottomUp, false);
     }
   }
 
@@ -562,7 +569,8 @@ final class TJUnitTest {
   }
 
   static boolean checkBufYUV(byte[] buf, int size, int w, int h, int subsamp,
-                             TJScalingFactor sf) throws Exception {
+                             TJScalingFactor sf, boolean solid)
+                             throws Exception {
     int hsf = TJ.getMCUWidth(subsamp) / 8, vsf = TJ.getMCUHeight(subsamp) / 8;
     int pw = pad(w, hsf), ph = pad(h, vsf);
     int cw = pw / hsf, ch = ph / vsf;
@@ -581,7 +589,9 @@ final class TJUnitTest {
       for (int row = 0; row < ph; row++) {
         for (int col = 0; col < pw; col++) {
           byte y = buf[ypitch * row + col];
-          if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
+          if (solid)
+            checkVal(row, col, y, "Y", 149);
+          else if (((row / blockSize) + (col / blockSize)) % 2 == 0) {
             if (row < halfway)
               checkValMax(row, col, y, "Y");
             else
@@ -600,7 +610,11 @@ final class TJUnitTest {
           for (int col = 0; col < cw; col++) {
             byte u = buf[ypitch * ph + (uvpitch * row + col)],
                  v = buf[ypitch * ph + uvpitch * ch + (uvpitch * row + col)];
-            if (((row * vsf / blockSize) + (col * hsf / blockSize)) % 2 == 0) {
+            if (solid) {
+              checkVal(row, col, u, "U", 43);
+              checkVal(row, col, v, "V", 21);
+            } else if (((row * vsf / blockSize) +
+                        (col * hsf / blockSize)) % 2 == 0) {
               checkVal(row, col, u, "U", 128);
               checkVal(row, col, v, "V", 128);
             } else {
@@ -697,7 +711,7 @@ final class TJUnitTest {
         srcBuf = new byte[w * h * ps + 1];
       else
         srcBuf = new short[w * h * ps + 1];
-      initBuf(srcBuf, w, w * ps, h, pf, bottomUp);
+      initBuf(srcBuf, w, w * ps, h, pf, bottomUp, w <= 16 || h <= 16);
       if (precision <= 8)
         tjc.setSourceImage((byte[])srcBuf, 0, 0, w, 0, h, pf);
       else if (precision <= 12)
@@ -712,7 +726,7 @@ final class TJUnitTest {
                         SUBNAME_LONG[subsamp]);
       YUVImage yuvImage = tjc.encodeYUV(yuvAlign);
       if (checkBufYUV(yuvImage.getBuf(), yuvImage.getSize(), w, h, subsamp,
-                      TJ.UNSCALED))
+                      TJ.UNSCALED, w <= 16 || h <= 16))
         System.out.print("Passed.\n");
       else {
         System.out.print("FAILED!\n");
@@ -782,7 +796,7 @@ final class TJUnitTest {
       else System.out.print("... ");
       YUVImage yuvImage = tjd.decompressToYUV(yuvAlign);
       if (checkBufYUV(yuvImage.getBuf(), yuvImage.getSize(), scaledWidth,
-                      scaledHeight, subsamp, sf))
+                      scaledHeight, subsamp, sf, w <= 16 || h <= 16))
         System.out.print("Passed.\n");
       else {
         System.out.print("FAILED!\n");  exitStatus = -1;
@@ -819,7 +833,7 @@ final class TJUnitTest {
     if ((bi && checkImg(img, pf, subsamp, sf, bottomUp)) ||
         (!bi && checkBuf(dstBuf, scaledWidth,
                          scaledWidth * TJ.getPixelSize(pf), scaledHeight, pf,
-                         subsamp, sf, bottomUp)))
+                         subsamp, sf, bottomUp, w <= 16 || h <= 16)))
       System.out.print("Passed.\n");
     else {
       System.out.print("FAILED!\n");
@@ -840,7 +854,8 @@ final class TJUnitTest {
     for (int i = 0; i < sf.length; i++) {
       int num = sf[i].getNum();
       int denom = sf[i].getDenom();
-      if (subsamp == TJ.SAMP_444 || subsamp == TJ.SAMP_GRAY ||
+      if (w <= 16 || h <= 16 ||
+          subsamp == TJ.SAMP_444 || subsamp == TJ.SAMP_GRAY ||
           ((subsamp == TJ.SAMP_411 || subsamp == TJ.SAMP_441) && num == 1 &&
            (denom == 2 || denom == 1)) ||
           (subsamp != TJ.SAMP_411 && subsamp != TJ.SAMP_441 && num == 1 &&
@@ -1412,10 +1427,20 @@ final class TJUnitTest {
         System.out.print("\n--------------------\n\n");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_444, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_422, "javatest_yuv0");
+        doTest(8, 35, FORMATS_RGB, TJ.SAMP_422, "javatest_yuv0");
+        doTest(4, 39, FORMATS_RGB, TJ.SAMP_422, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_420, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_440, "javatest_yuv0");
+        doTest(41, 8, FORMATS_RGB, TJ.SAMP_440, "javatest_yuv0");
+        doTest(35, 4, FORMATS_RGB, TJ.SAMP_440, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
+        doTest(16, 39, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
+        doTest(8, 41, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
+        doTest(4, 35, FORMATS_RGB, TJ.SAMP_411, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
+        doTest(39, 16, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
+        doTest(41, 8, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
+        doTest(35, 4, FORMATS_RGB, TJ.SAMP_441, "javatest_yuv0");
         doTest(48, 48, FORMATS_RGB, TJ.SAMP_GRAY, "javatest_yuv0");
         doTest(48, 48, FORMATS_GRAY, TJ.SAMP_GRAY, "javatest_yuv0");
       }
