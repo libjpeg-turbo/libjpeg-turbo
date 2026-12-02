@@ -119,7 +119,7 @@ static void setVal(void *buf, int index, int value)
     ((unsigned short *)buf)[index] = (unsigned short)value;
 }
 
-static void initBuf(void *buf, int w, int h, int pf, int bottomUp)
+static void initBuf(void *buf, int w, int h, int pf, int bottomUp, int solid)
 {
   int roffset = tjRedOffset[pf];
   int goffset = tjGreenOffset[pf];
@@ -159,7 +159,9 @@ static void initBuf(void *buf, int w, int h, int pf, int bottomUp)
       for (col = 0; col < w; col++) {
         if (bottomUp) index = (h - row - 1) * w + col;
         else index = row * w + col;
-        if (((row / 8) + (col / 8)) % 2 == 0) {
+        if (solid)
+          setVal(buf, index * ps + goffset, maxSample);
+        else if (((row / 8) + (col / 8)) % 2 == 0) {
           if (row < halfway) {
             setVal(buf, index * ps + roffset, maxSample);
             setVal(buf, index * ps + goffset, maxSample);
@@ -210,7 +212,7 @@ static int getVal(void *buf, int index, int targetPrecision)
 }
 
 static int checkBuf(void *buf, int w, int h, int pf, int subsamp,
-                    tjscalingfactor sf, int bottomUp)
+                    tjscalingfactor sf, int bottomUp, int solid)
 {
   int roffset = tjRedOffset[pf];
   int goffset = tjGreenOffset[pf];
@@ -259,7 +261,9 @@ static int checkBuf(void *buf, int w, int h, int pf, int subsamp,
       b = getVal(buf, index * ps + boffset, precision);
       a = aoffset >= 0 ? getVal(buf, index * ps + aoffset, precision) :
                          maxSample;
-      if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
+      if (solid) {
+        CHECKVAL0(r);  CHECKVALMAX(g);  CHECKVAL0(b);
+      } else if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
         if (row < halfway) {
           CHECKVALMAX(r);  CHECKVALMAX(g);  CHECKVALMAX(b);
         } else {
@@ -311,7 +315,7 @@ bailout:
 #define PAD(v, p)  ((v + (p) - 1) & (~((p) - 1)))
 
 static int checkBufYUV(unsigned char *buf, int w, int h, int subsamp,
-                       tjscalingfactor sf)
+                       tjscalingfactor sf, int solid)
 {
   int row, col;
   int hsf = tjMCUWidth[subsamp] / 8, vsf = tjMCUHeight[subsamp] / 8;
@@ -326,7 +330,9 @@ static int checkBufYUV(unsigned char *buf, int w, int h, int subsamp,
     for (col = 0; col < pw; col++) {
       unsigned char y = buf[ypitch * row + col];
 
-      if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
+      if (solid) {
+        CHECKVAL(y, 149);
+      } else if (((row / blocksize) + (col / blocksize)) % 2 == 0) {
         if (row < halfway) CHECKVALMAX(y)
         else CHECKVAL0(y);
       } else {
@@ -343,7 +349,10 @@ static int checkBufYUV(unsigned char *buf, int w, int h, int subsamp,
         unsigned char u = buf[ypitch * ph + (uvpitch * row + col)],
           v = buf[ypitch * ph + uvpitch * ch + (uvpitch * row + col)];
 
-        if (((row * vsf / blocksize) + (col * hsf / blocksize)) % 2 == 0) {
+        if (solid) {
+          CHECKVAL(u, 43);  CHECKVAL(v, 21);
+        } else if (((row * vsf / blocksize) +
+                    (col * hsf / blocksize)) % 2 == 0) {
           CHECKVAL(u, 128);  CHECKVAL(v, 128);
         } else {
           if (row < halfway) {
@@ -413,7 +422,7 @@ static void compTest(tjhandle handle, unsigned char **dstBuf, size_t *dstSize,
 
   if ((srcBuf = malloc(w * h * tjPixelSize[pf] * sampleSize)) == NULL)
       THROW("Memory allocation failure");
-  initBuf(srcBuf, w, h, pf, bottomUp);
+  initBuf(srcBuf, w, h, pf, bottomUp, w <= 16 || h <= 16);
 
   if (*dstBuf && *dstSize > 0) memset(*dstBuf, 0, *dstSize);
 
@@ -437,7 +446,8 @@ static void compTest(tjhandle handle, unsigned char **dstBuf, size_t *dstSize,
     TRY_TJ(handle2, tj3EncodeYUV8(handle2, (unsigned char *)srcBuf, w, 0, h,
                                   pf, yuvBuf, yuvAlign));
     tj3Destroy(handle2);  handle2 = NULL;
-    if (checkBufYUV(yuvBuf, w, h, subsamp, TJUNSCALED)) printf("Passed.\n");
+    if (checkBufYUV(yuvBuf, w, h, subsamp, TJUNSCALED, w <= 16 || h <= 16))
+      printf("Passed.\n");
     else printf("FAILED!\n");
 
     printf("YUV %s %s -> JPEG Q%d ... ", subNameLong[subsamp], buStrLong,
@@ -537,7 +547,8 @@ static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
     else printf("... ");
     TRY_TJ(handle, tj3DecompressToYUV8(handle, jpegBuf, jpegSize, yuvBuf,
                                        yuvAlign));
-    if (checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp, sf))
+    if (checkBufYUV(yuvBuf, scaledWidth, scaledHeight, subsamp, sf,
+                    w <= 16 || h <= 16))
       printf("Passed.\n");
     else printf("FAILED!\n");
 
@@ -565,7 +576,8 @@ static void _decompTest(tjhandle handle, unsigned char *jpegBuf,
     }
   }
 
-  if (checkBuf(dstBuf, scaledWidth, scaledHeight, pf, subsamp, sf, bottomUp))
+  if (checkBuf(dstBuf, scaledWidth, scaledHeight, pf, subsamp, sf, bottomUp,
+               w <= 16 || h <= 16))
     printf("Passed.");
   else printf("FAILED!");
   printf("\n");
@@ -594,7 +606,8 @@ static void decompTest(tjhandle handle, unsigned char *jpegBuf,
   if (!sf || !n) THROW_TJ(NULL);
 
   for (i = 0; i < n; i++) {
-    if (subsamp == TJSAMP_444 || subsamp == TJSAMP_GRAY ||
+    if (w <= 16 || h <= 16 ||
+        subsamp == TJSAMP_444 || subsamp == TJSAMP_GRAY ||
         ((subsamp == TJSAMP_411 || subsamp == TJSAMP_441) && sf[i].num == 1 &&
          (sf[i].denom == 2 || sf[i].denom == 1)) ||
         (subsamp != TJSAMP_411 && subsamp != TJSAMP_441 && sf[i].num == 1 &&
@@ -1449,10 +1462,20 @@ int main(int argc, char *argv[])
     printf("\n--------------------\n\n");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_444, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_422, "test_yuv0");
+    doTest(8, 35, _onlyRGB, 1, TJSAMP_422, "test_yuv0");
+    doTest(4, 39, _onlyRGB, 1, TJSAMP_422, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_420, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_440, "test_yuv0");
+    doTest(41, 8, _onlyRGB, 1, TJSAMP_440, "test_yuv0");
+    doTest(35, 4, _onlyRGB, 1, TJSAMP_440, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
+    doTest(16, 39, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
+    doTest(8, 41, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
+    doTest(4, 35, _onlyRGB, 1, TJSAMP_411, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
+    doTest(39, 16, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
+    doTest(41, 8, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
+    doTest(35, 4, _onlyRGB, 1, TJSAMP_441, "test_yuv0");
     doTest(48, 48, _onlyRGB, 1, TJSAMP_GRAY, "test_yuv0");
     doTest(48, 48, _onlyGray, 1, TJSAMP_GRAY, "test_yuv0");
   }

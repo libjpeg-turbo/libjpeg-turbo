@@ -199,6 +199,10 @@ circumstances, this might have caused an out-of-bounds array access when
 decompressing to a 12-bit-per-sample output image, but in practice the issue
 was only detectable with ASan or MSan.
 
+31. Fixed a fully contained buffer overrun in `tj3DecompressToYUV*()`,
+detectable only by ASan, that occurred when attempting to decompress a JPEG
+image with a width less than or equal to 8 using a scaling factor of 1/8.
+
 
 3.0.4
 =====
