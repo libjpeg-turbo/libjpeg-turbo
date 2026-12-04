@@ -44,10 +44,9 @@
 #include "turbojpeg.h"
 #include "md5/md5.h"
 #include "jconfigint.h"
-#ifdef _WIN32
 #include <time.h>
+#ifdef _WIN32
 #include <process.h>
-#define random()  rand()
 #define getpid()  _getpid()
 #else
 #include <unistd.h>
@@ -885,7 +884,7 @@ static void errorTest(void)
   if ((rgbBuf = malloc(w * h * 4 * sampleSize)) == NULL)
     THROW("Memory allocation failure");
   for (i = 0; i < w * h * 4; i++) {
-    if (random() < RAND_MAX / 2) setVal(rgbBuf, i, 0);
+    if (rand() < RAND_MAX / 2) setVal(rgbBuf, i, 0);
     else setVal(rgbBuf, i, maxSample);
   }
   jpegSize = tj3JPEGBufSize(w, h, TJSAMP_444);
@@ -1052,7 +1051,7 @@ static void extraMarkersTest(void)
     if ((srcBuf = malloc(w * h * 4 * sampleSize)) == NULL)
       THROW("Memory allocation failure");
     for (i = 0; i < w * h * 4; i++) {
-      if (random() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+      if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
       else setVal(srcBuf, i, maxSample);
     }
     worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
@@ -1237,7 +1236,7 @@ static void bufReuseTest(void)
   if ((srcBuf = (unsigned char *)malloc(w * h * 4 * sampleSize)) == NULL)
     THROW("Memory allocation failure");
   for (i = 0; i < w * h * 4; i++) {
-    if (random() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+    if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
     else setVal(srcBuf, i, maxSample);
   }
   worstCaseSize = tj3JPEGBufSize(w, h, TJSAMP_444);
@@ -1446,7 +1445,7 @@ static void bufSizeTest(void)
         }
 
         for (i = 0; i < w * h * 4; i++) {
-          if (random() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+          if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
           else setVal(srcBuf, i, maxSample);
         }
 
@@ -1488,7 +1487,7 @@ static void bufSizeTest(void)
         }
 
         for (i = 0; i < h * w * 4; i++) {
-          if (random() < RAND_MAX / 2) setVal(srcBuf, i, 0);
+          if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
           else setVal(srcBuf, i, maxSample);
         }
 
@@ -1898,9 +1897,7 @@ int main(int argc, char *argv[])
 {
   int i, bmp = 0, num4bf = 5;
 
-#ifdef _WIN32
   srand((unsigned int)time(NULL));
-#endif
   if (argc > 1) {
     for (i = 1; i < argc; i++) {
       if (!strcasecmp(argv[i], "-yuv")) doYUV = 1;
