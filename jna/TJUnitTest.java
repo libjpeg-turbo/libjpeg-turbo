@@ -1399,15 +1399,14 @@ final class TJUnitTest {
 
       // Verify that the destination manager doesn't leak memory when
       // reallocating pre-allocated destination buffers.
-      TJ.free(jpegBufs[0].pointer);  jpegBufs[0].pointer = null;
-      TJ.free(jpegBufs[1].pointer);  jpegBufs[1].pointer = null;
-
       jpegSizes[0].value.setValue(100);
-      jpegBufs[0].pointer = oldJPEGBufs[0].pointer =
-        TJ.alloc(jpegSizes[0].value);
+      oldJPEGBufs[0].pointer = TJ.alloc(jpegSizes[0].value);
+      TJ.free(jpegBufs[0].pointer);
+      jpegBufs[0].pointer = oldJPEGBufs[0].pointer;
       jpegSizes[1].value.setValue(50);
-      jpegBufs[1].pointer = oldJPEGBufs[1].pointer =
-        TJ.alloc(jpegSizes[1].value);
+      oldJPEGBufs[1].pointer = TJ.alloc(jpegSizes[1].value);
+      TJ.free(jpegBufs[1].pointer);
+      jpegBufs[1].pointer = oldJPEGBufs[1].pointer;
       TJ.transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs, jpegSizes,
                    xforms);
       if (jpegBufs[0].pointer.equals(oldJPEGBufs[0].pointer) ||

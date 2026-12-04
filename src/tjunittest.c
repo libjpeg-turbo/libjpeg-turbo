@@ -1330,17 +1330,16 @@ static void bufReuseTest(void)
 
   /* Verify that the destination manager doesn't leak memory when reallocating
      pre-allocated destination buffers. */
-  free(jpegBufs[0]);  jpegBufs[0] = NULL;
-  free(jpegBufs[1]);  jpegBufs[1] = NULL;
-
   jpegSizes[0] = 100;
-  if ((jpegBufs[0] = oldJPEGBufs[0] =
-       (unsigned char *)tj3Alloc(jpegSizes[0])) == NULL)
+  if ((oldJPEGBufs[0] = (unsigned char *)tj3Alloc(jpegSizes[0])) == NULL)
     THROW("Memory allocation failure");
+  free(jpegBufs[0]);
+  jpegBufs[0] = oldJPEGBufs[0];
   jpegSizes[1] = 50;
-  if ((jpegBufs[1] = oldJPEGBufs[1] =
-       (unsigned char *)tj3Alloc(jpegSizes[1])) == NULL)
+  if ((oldJPEGBufs[1] = (unsigned char *)tj3Alloc(jpegSizes[1])) == NULL)
     THROW("Memory allocation failure");
+  free(jpegBufs[1]);
+  jpegBufs[1] = oldJPEGBufs[1];
   TRY_TJ(handle, tj3Transform(handle, jpegSRCBuf, jpegSRCSize, 2, jpegBufs,
                               jpegSizes, xforms));
   if (jpegBufs[0] == oldJPEGBufs[0] || jpegBufs[1] == oldJPEGBufs[1])
