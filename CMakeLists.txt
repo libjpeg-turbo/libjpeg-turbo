@@ -508,6 +508,9 @@ if(UNIX)
     set(RIGHT_SHIFT_IS_UNSIGNED 0)
   else()
     include(CheckCSourceRuns)
+    if(POLICY CMP0219)
+      cmake_policy(SET CMP0219 OLD)
+    endif()
     check_c_source_runs("
       #include <stdio.h>
       #include <stdlib.h>
