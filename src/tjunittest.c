@@ -1288,11 +1288,18 @@ static void bufReuseTest(void)
 
   /* Verify that reallocation occurs when the destination buffer is
      pre-allocated but too small and that the destination manager doesn't leak
-     memory when reallocating a pre-allocated destination buffer. */
-  if ((jpegBufs[1] = (unsigned char *)tj3Alloc(100)) == NULL)
+     memory when reallocating a pre-allocated destination buffer.
+
+     Subtle point: The buffer size is large enough to ensure that only one
+     reallocation occurs.  Because the destination manager allocates the new
+     buffer before freeing the old one, it is guaranteed that the first
+     reallocation will change the buffer pointer.  After that, however, the
+     original buffer has been freed, and malloc() might reuse its memory block
+     under rare circumstances. */
+  jpegSizes[1] = jpegSizes[0] / 2 + 1;
+  if ((jpegBufs[1] = (unsigned char *)tj3Alloc(jpegSizes[1])) == NULL)
     THROW("Memory allocation failure");
   oldJPEGBufs[1] = jpegBufs[1];
-  jpegSizes[1] = 100;
   TRY_TJ(handle, tj3Compress8(handle, srcBuf, w, 0, h, TJPF_BGRX, &jpegBufs[1],
                               &jpegSizes[1]));
   if (jpegBufs[1] == oldJPEGBufs[1])
@@ -1330,12 +1337,12 @@ static void bufReuseTest(void)
 
   /* Verify that the destination manager doesn't leak memory when reallocating
      pre-allocated destination buffers. */
-  jpegSizes[0] = 100;
+  jpegSizes[0] = jpegSizes[0] * 3 / 4;
   if ((oldJPEGBufs[0] = (unsigned char *)tj3Alloc(jpegSizes[0])) == NULL)
     THROW("Memory allocation failure");
   free(jpegBufs[0]);
   jpegBufs[0] = oldJPEGBufs[0];
-  jpegSizes[1] = 50;
+  jpegSizes[1] = jpegSizes[1] / 2 + 1;
   if ((oldJPEGBufs[1] = (unsigned char *)tj3Alloc(jpegSizes[1])) == NULL)
     THROW("Memory allocation failure");
   free(jpegBufs[1]);

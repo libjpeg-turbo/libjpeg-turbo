@@ -1354,9 +1354,16 @@ final class TJUnitTest {
       // Verify that reallocation occurs when the destination buffer is
       // pre-allocated but too small and that the destination manager doesn't
       // leak memory when reallocating a pre-allocated destination buffer.
-      jpegBufs[1].pointer = TJ.alloc(new TJ.SizeT(100));
+      //
+      // Subtle point: The buffer size is large enough to ensure that only one
+      // reallocation occurs.  Because the destination manager allocates the
+      // new buffer before freeing the old one, it is guaranteed that the first
+      // reallocation will change the buffer pointer.  After that, however, the
+      // original buffer has been freed, and malloc() might reuse its memory
+      // block under rare circumstances.
+      jpegSizes[1].value.setValue(jpegSizes[0].value.longValue() / 2 + 1);
+      jpegBufs[1].pointer = TJ.alloc(jpegSizes[1].value);
       oldJPEGBufs[1].pointer = jpegBufs[1].pointer;
-      jpegSizes[1].value.setValue(100);
       compress8PR(handle, srcBuf, w, 0, h, TJ.PF_BGRX, jpegBufs[1],
                   jpegSizes[1]);
       if (jpegBufs[1].pointer.equals(oldJPEGBufs[1].pointer))
@@ -1399,11 +1406,11 @@ final class TJUnitTest {
 
       // Verify that the destination manager doesn't leak memory when
       // reallocating pre-allocated destination buffers.
-      jpegSizes[0].value.setValue(100);
+      jpegSizes[0].value.setValue(jpegSizes[0].value.longValue() * 3 / 4);
       oldJPEGBufs[0].pointer = TJ.alloc(jpegSizes[0].value);
       TJ.free(jpegBufs[0].pointer);
       jpegBufs[0].pointer = oldJPEGBufs[0].pointer;
-      jpegSizes[1].value.setValue(50);
+      jpegSizes[1].value.setValue(jpegSizes[1].value.longValue() / 2 + 1);
       oldJPEGBufs[1].pointer = TJ.alloc(jpegSizes[1].value);
       TJ.free(jpegBufs[1].pointer);
       jpegBufs[1].pointer = oldJPEGBufs[1].pointer;
