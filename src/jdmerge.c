@@ -40,6 +40,7 @@
 #define JPEG_INTERNALS
 #include "jinclude.h"
 #include "jpeglib.h"
+#include "jpegapicomp.h"
 #include "jdmerge.h"
 #ifdef WITH_SIMD
 #include "../simd/jsimd.h"
@@ -509,7 +510,8 @@ _jinit_merged_upsampler(j_decompress_ptr cinfo)
      * uninitialized row.
      */
     if (cinfo->scale_num * DCTSIZE > cinfo->scale_denom * 8 &&
-        cinfo->scale_num % 2 == 1)
+        cinfo->_min_DCT_h_scaled_size % 2 == 1 &&
+        cinfo->_min_DCT_v_scaled_size % 2 == 1)
       upsample->pub.need_context_rows = TRUE;
 #ifdef WITH_SIMD
     if (jsimd_set_h2v2_merged_upsample(cinfo))
