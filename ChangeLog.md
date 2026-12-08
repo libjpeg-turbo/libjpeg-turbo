@@ -137,6 +137,10 @@ was only detectable with ASan or MSan.
 detectable only by ASan, that occurred when attempting to decompress a JPEG
 image with a width less than or equal to 8 using a scaling factor of 1/8.
 
+20. Fixed an issue whereby YCbCr and YCCK lossless JPEG images were generated
+with incorrect Huffman table selectors and thus could not successfully be
+decompressed.
+
 
 3.1.4.1
 =======
