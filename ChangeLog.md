@@ -65,6 +65,10 @@ image with a width less than or equal to 8 using a scaling factor of 1/8.
 with incorrect Huffman table selectors and thus could not successfully be
 decompressed.
 
+10. `tj3TransformBufSize()` now accounts for the size of all APP2 markers and
+ICC headers if the ICC profile is split across multiple APP2 data segments
+("chunks"), which is the case for profiles larger than 65519 bytes.
+
 
 3.2.1
 =====

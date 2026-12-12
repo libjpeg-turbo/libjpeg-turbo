@@ -1024,8 +1024,8 @@ bailout:
     BAILOUT() \
   } \
   /* Validate the actual marker copying behavior. */ \
-  jpegSizeWithoutMarkers = jpegSize - app1HeaderSize - app2HeaderSize - \
-                           comHeaderSize - markerDataSize * 3; \
+  jpegSizeWithoutMarkers = jpegSize - app1HeaderSize - app2HeaderSize * 2 - \
+                           comHeaderSize - markerDataSize * 4; \
   dstSize = dstSize0 = worstCaseSize - tj3JPEGBufSize(w, h, subsamp) + \
                        jpegSizeWithoutMarkers; \
   TRY_TJ(handle, tj3Transform(handle, jpegBuf, jpegSize, 1, &dstBuf, \
@@ -1058,7 +1058,7 @@ static void extraMarkersTest(void)
       else setVal(srcBuf, i, maxSample);
     }
     worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
-                    app2HeaderSize + comHeaderSize + markerDataSize * 3;
+                    app2HeaderSize * 2 + comHeaderSize + markerDataSize * 4;
     if ((jpegBuf = (unsigned char *)tj3Alloc(worstCaseSize)) == NULL ||
         (dstBuf = (unsigned char *)tj3Alloc(worstCaseSize)) == NULL)
       THROW("Memory allocation failure");
@@ -1068,8 +1068,8 @@ static void extraMarkersTest(void)
     TRY_TJ(handle, tj3Set(handle, TJPARAM_NOREALLOC, 0));
     TRY_TJ(handle, tj3Set(handle, TJPARAM_QUALITY, 100));
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SUBSAMP, subsamp));
-    memset(jpegBuf, 'I', markerDataSize);
-    TRY_TJ(handle, tj3SetICCProfile(handle, jpegBuf, markerDataSize));
+    memset(jpegBuf, 'I', markerDataSize * 2);
+    TRY_TJ(handle, tj3SetICCProfile(handle, jpegBuf, markerDataSize * 2));
     jpegSize = worstCaseSize;
     if (precision == 8) {
       TRY_TJ(handle, tj3Compress8(handle, (unsigned char *)srcBuf, w, 0, h,
@@ -1082,8 +1082,8 @@ static void extraMarkersTest(void)
     tj3Destroy(handle);  handle = NULL;
 
     /* Move JPEG header and image data to make room for additional markers. */
-    memcpy(&jpegBuf[2 + app1HeaderSize + comHeaderSize + markerDataSize * 2],
-           &jpegBuf[2], jpegSize - 2);
+    memmove(&jpegBuf[2 + app1HeaderSize + comHeaderSize + markerDataSize * 2],
+            &jpegBuf[2], jpegSize - 2);
     /* Add APP1 marker */
     i = 2;
     jpegBuf[i++] = 0xFF;
@@ -1111,7 +1111,7 @@ static void extraMarkersTest(void)
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
     TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
     TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
-    if (iccBuf == NULL || iccSize != markerDataSize)
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
       THROW("ICC profile was not extracted");
     tj3Free(iccBuf);  iccBuf = NULL;
     CHECK_TJ3TRANSFORMBUFSIZE();
@@ -1131,17 +1131,17 @@ static void extraMarkersTest(void)
     CHECK_TJ3TRANSFORMBUFSIZE();
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
     worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
-                    app2HeaderSize + comHeaderSize + markerDataSize * 3;
+                    app2HeaderSize * 2 + comHeaderSize + markerDataSize * 4;
     CHECK_TJ3TRANSFORMBUFSIZE();
 
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
     TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
     TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
-    if (iccBuf == NULL || iccSize != markerDataSize)
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
       THROW("ICC profile was not extracted");
     tj3Free(iccBuf);  iccBuf = NULL;
-    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize +
-                    markerDataSize;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize * 2 +
+                    markerDataSize * 2;
     CHECK_TJ3TRANSFORMBUFSIZE();
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 3));
     worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
@@ -1154,8 +1154,8 @@ static void extraMarkersTest(void)
       THROW("ICC profile was extracted unexpectedly");
     CHECK_TJ3TRANSFORMBUFSIZE();
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
-    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize +
-                    markerDataSize;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize * 2 +
+                    markerDataSize * 2;
     CHECK_TJ3TRANSFORMBUFSIZE();
 
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 1));
@@ -1186,7 +1186,7 @@ static void extraMarkersTest(void)
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
     TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
     TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
-    if (iccBuf == NULL || iccSize != markerDataSize)
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
       THROW("ICC profile was not extracted");
     tj3Free(iccBuf);  iccBuf = NULL;
 
@@ -1199,7 +1199,7 @@ static void extraMarkersTest(void)
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
     TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
     TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
-    if (iccBuf == NULL || iccSize != markerDataSize)
+    if (iccBuf == NULL || iccSize != markerDataSize * 2)
       THROW("ICC profile was not extracted");
     tj3Free(iccBuf);  iccBuf = NULL;
 

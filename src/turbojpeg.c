@@ -3059,9 +3059,12 @@ DLLEXPORT size_t tj3TransformBufSize(tjhandle handle,
 
   if ((this->saveMarkers == 2 || this->saveMarkers == 4) &&
       !(transform->options & TJXOPT_COPYNONE))
-    retval += (this->decompICCSize ? this->decompICCSize + 18 : 0);
+    retval += (this->decompICCSize ?
+               this->decompICCSize +
+               18 * jdiv_round_up(this->decompICCSize, 65519L) : 0);
   else
-    retval += (this->iccSize ? this->iccSize + 18 : 0);
+    retval += (this->iccSize ?
+               this->iccSize + 18 * jdiv_round_up(this->iccSize, 65519L) : 0);
 
   if ((this->saveMarkers == 2 || this->saveMarkers == 3) &&
       !(transform->options & TJXOPT_COPYNONE))
