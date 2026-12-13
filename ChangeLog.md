@@ -69,6 +69,11 @@ decompressed.
 ICC headers if the ICC profile is split across multiple APP2 data segments
 ("chunks"), which is the case for profiles larger than 65519 bytes.
 
+11. The PNG reader (which is used by cjpeg and `tj3LoadImage*()`) now rejects
+interlaced PNG images, which are not yet supported.  This addresses an issue
+whereby attempting to use `tj3LoadImage*()` to load an interlaced PNG image
+caused the packed-pixel buffer to contain uninitialized memory.
+
 
 3.2.1
 =====
