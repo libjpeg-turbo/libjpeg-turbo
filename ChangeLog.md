@@ -141,6 +141,15 @@ image with a width less than or equal to 8 using a scaling factor of 1/8.
 with incorrect Huffman table selectors and thus could not successfully be
 decompressed.
 
+21. Fixed an issue whereby the two-pass color quantizer (legacy feature) read
+from uninitialized memory when decompressing two scanlines at a time from a
+JPEG image with a vertical sampling factor of 4 to an output image with a
+height 1 less than a multiple of 4.  It is conceivable that, under certain rare
+circumstances, this might have caused an out-of-bounds array access when
+decompressing a 12-bit-per-sample JPEG image with the aforementioned
+specifications.  In practice, however, the issue was only detectable with ASan
+or MSan.
+
 
 3.1.4.1
 =======
