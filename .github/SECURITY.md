@@ -51,11 +51,10 @@ Vulnerabilities can be reported in one of the following ways:
 
 We do not specifically forbid the use of AI when analyzing libjpeg-turbo for
 security vulnerabilities.  However, unfortunately AI-based security tools have
-led to a flood of false positive reports against our project, and fielding
-those reports has strained the project's limited resources.  As of this
-writing, AI-based tools have yet to identify a single security vulnerability in
-libjpeg-turbo.  Thus, we require security researchers who use AI to follow
-these rules:
+led to a flood of false positive or incredibly pedantic reports against our
+project, and fielding those reports has exhausted the project's limited
+resources.  Thus, we require security researchers who use AI to follow these
+rules:
 
 - Sanity check the results extremely carefully.  AI is notorious for generating
   reproducers that blatantly abuse the libjpeg and TurboJPEG APIs, such as by
