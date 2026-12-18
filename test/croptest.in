@@ -118,6 +118,16 @@ for PROGARG in "" -progressive; do
 						runme $EXEDIR/djpeg $NSARG $COLORSARG -skip ${Y},$((Y+H-1)) -rgb -outfile $OUTDIR/${basename}_${samp}.ppm $OUTDIR/${basename}_${samp}.jpg
 						runme cmp $OUTDIR/${basename}_${samp}.ppm $OUTDIR/${basename}_${samp}_ref.ppm
 						echo
+
+						if [ "$samp" = "420" -a "$NSARG" = "-nosmooth" -a \
+							$Y -eq 16 -a $H -eq 16 ]; then
+							$EXEDIR/djpeg $NSARG $COLORSARG -scale 18/16 -rgb -outfile $OUTDIR/${basename}_${samp}_9_8_full.ppm $OUTDIR/${basename}_${samp}.jpg
+							magick $OUTDIR/${basename}_${samp}_9_8_full.ppm -chop 0x18+0+1 $OUTDIR/${basename}_${samp}_9_8_ref.ppm
+							runme $EXEDIR/djpeg $NSARG $COLORSARG -scale 18/16 -skip 1,18 -rgb -outfile $OUTDIR/${basename}_${samp}_9_8.ppm $OUTDIR/${basename}_${samp}.jpg
+							runme cmp $OUTDIR/${basename}_${samp}_9_8.ppm $OUTDIR/${basename}_${samp}_9_8_ref.ppm
+							echo
+						fi
+
 					done
 
 				done
