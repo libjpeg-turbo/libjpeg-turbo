@@ -1,3 +1,18 @@
+3.2.3
+=====
+
+### Significant changes relative to 3.2.2:
+
+1. Fixed a regression introduced by 3.2.2[7] whereby, when using
+`jpeg*_skip_scanlines()` to skip certain groups of scanlines while using 4:2:0
+merged upsampling with a scaling factor of 9/8, 11/8, 13/8, or 15/8, the wrong
+number of scanlines were skipped and/or skipped scanlines were returned in
+subsequent calls to `jpeg*_read_scanlines()`.  More specifically, 3.2.2[7]
+enabled context rows when using 4:2:0 merged upsampling with a scaling factor
+of 9/8, 11/8, 13/8, or 15/8, which exposed an oversight whereby 3.2.1[9] was
+not applied if context rows were enabled.
+
+
 3.2.2
 =====
 
