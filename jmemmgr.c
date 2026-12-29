@@ -716,26 +716,26 @@ realize_virt_arrays(j_common_ptr cinfo)
   maximum_space = 0;
   for (sptr = mem->virt_sarray_list; sptr != NULL; sptr = sptr->next) {
     if (sptr->mem_buffer == NULL) { /* if not realized yet */
-      size_t new_space = (size_t)sptr->rows_in_array *
-                         (size_t)sptr->samplesperrow * sample_size;
+      unsigned long long new_space = (unsigned long long)sptr->rows_in_array *
+                                     sptr->samplesperrow * sample_size;
 
       space_per_minheight += (size_t)sptr->maxaccess *
                              (size_t)sptr->samplesperrow * sample_size;
-      if (SIZE_MAX - maximum_space < new_space)
+      if (SIZE_MAX - (unsigned long long)maximum_space < new_space)
         out_of_memory(cinfo, 10);
-      maximum_space += new_space;
+      maximum_space += (size_t)new_space;
     }
   }
   for (bptr = mem->virt_barray_list; bptr != NULL; bptr = bptr->next) {
     if (bptr->mem_buffer == NULL) { /* if not realized yet */
-      size_t new_space = (size_t)bptr->rows_in_array *
-                         (size_t)bptr->blocksperrow * sizeof(JBLOCK);
+      unsigned long long new_space = (unsigned long long)bptr->rows_in_array *
+                                     bptr->blocksperrow * sizeof(JBLOCK);
 
       space_per_minheight += (size_t)bptr->maxaccess *
                              (size_t)bptr->blocksperrow * sizeof(JBLOCK);
-      if (SIZE_MAX - maximum_space < new_space)
+      if (SIZE_MAX - (unsigned long long)maximum_space < new_space)
         out_of_memory(cinfo, 11);
-      maximum_space += new_space;
+      maximum_space += (size_t)new_space;
     }
   }
 
