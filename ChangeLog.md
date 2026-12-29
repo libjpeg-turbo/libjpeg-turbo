@@ -12,6 +12,11 @@ enabled context rows when using 4:2:0 merged upsampling with a scaling factor
 of 9/8, 11/8, 13/8, or 15/8, which exposed an oversight whereby 3.2.1[9] was
 not applied if context rows were enabled.
 
+2. Fixed an issue whereby the libjpeg API threw the wrong error code
+(`JWRN_BOGUS_ICC` instead of `JERR_BAD_RESTART`) if an invalid restart interval
+was specified/encountered when generating/decompressing a lossless JPEG image
+with more than 8 bits per sample.
+
 
 3.2.2
 =====
