@@ -25,6 +25,7 @@
 #include "transupp.h"           /* My own external interface */
 #include "jpegapicomp.h"
 #include <ctype.h>              /* to declare isdigit() */
+#include <limits.h>             /* to declare UINT_MAX */
 
 
 #if JPEG_LIB_VERSION >= 70
@@ -1384,7 +1385,12 @@ jt_read_integer(const char **strptr, JDIMENSION *result)
   JDIMENSION val = 0;
 
   for (; isdigit(*ptr); ptr++) {
-    val = val * 10 + (JDIMENSION)(*ptr - '0');
+    if (val > UINT_MAX / 10U)
+      return FALSE;
+    val *= 10;
+    if (val > UINT_MAX - (JDIMENSION)(*ptr - '0'))
+      return FALSE;
+    val += (JDIMENSION)(*ptr - '0');
   }
   *result = val;
   if (ptr == *strptr)

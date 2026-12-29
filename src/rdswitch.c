@@ -4,7 +4,7 @@
  * This file was part of the Independent JPEG Group's software:
  * Copyright (C) 1991-1996, Thomas G. Lane.
  * libjpeg-turbo Modifications:
- * Copyright (C) 2010, 2018, 2022, D. R. Commander.
+ * Copyright (C) 2010, 2018, 2022, 2026, D. R. Commander.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  *
@@ -23,6 +23,7 @@
 
 #include "cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
 #include <ctype.h>              /* to declare isdigit(), isspace() */
+#include <limits.h>             /* to declare LONG_MAX */
 
 
 LOCAL(int)
@@ -68,7 +69,11 @@ read_text_integer(FILE *file, long *result, int *termchar)
   while ((ch = text_getc(file)) != EOF) {
     if (!isdigit(ch))
       break;
+    if (val > LONG_MAX / 10L)
+      return FALSE;
     val *= 10;
+    if (val > LONG_MAX - (long)(ch - '0'))
+      return FALSE;
     val += ch - '0';
   }
   *result = val;
