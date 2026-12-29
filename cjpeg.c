@@ -41,6 +41,8 @@
 #include "jversion.h"           /* for version message */
 #include "jconfigint.h"
 
+#include <limits.h>             /* to declare LONG_MAX */
+
 
 /* Create the add-on message string table. */
 
@@ -426,8 +428,13 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
         usage();
       if (sscanf(argv[argn], "%ld%c", &lval, &ch) < 1)
         usage();
-      if (ch == 'm' || ch == 'M')
+      if (ch == 'm' || ch == 'M') {
+        if (lval < 0 || lval > LONG_MAX / 1000L)
+          usage();
         lval *= 1000L;
+      }
+      if (lval < 0 || lval > LONG_MAX / 1000L)
+        usage();
       cinfo->mem->max_memory_to_use = lval * 1000L;
 
     } else if (keymatch(arg, "optimize", 1) || keymatch(arg, "optimise", 1)) {

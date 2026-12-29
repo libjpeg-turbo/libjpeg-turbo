@@ -4,7 +4,7 @@
  * This file was part of the Independent JPEG Group's software:
  * Copyright (C) 1991-1997, Thomas G. Lane.
  * libjpeg-turbo Modifications:
- * Copyright (C) 2016, 2021-2022, D. R. Commander.
+ * Copyright (C) 2016, 2021-2022, 2026, D. R. Commander.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  *
@@ -1278,8 +1278,13 @@ jinit_memory_mgr(j_common_ptr cinfo)
 #else
       if (sscanf(memenv, "%ld%c", &max_to_use, &ch) > 0) {
 #endif
-        if (ch == 'm' || ch == 'M')
+        if (ch == 'm' || ch == 'M') {
+          if (max_to_use < 0 || max_to_use > LONG_MAX / 1000L)
+            return;
           max_to_use *= 1000L;
+        }
+        if (max_to_use < 0 || max_to_use > LONG_MAX / 1000L)
+          return;
         mem->pub.max_memory_to_use = max_to_use * 1000L;
       }
     }

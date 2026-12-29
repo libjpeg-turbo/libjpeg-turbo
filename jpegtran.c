@@ -23,6 +23,8 @@
 #include "jversion.h"           /* for version message */
 #include "jconfigint.h"
 
+#include <limits.h>             /* to declare LONG_MAX */
+
 
 /*
  * Argument-parsing code.
@@ -295,8 +297,13 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
         usage();
       if (sscanf(argv[argn], "%ld%c", &lval, &ch) < 1)
         usage();
-      if (ch == 'm' || ch == 'M')
+      if (ch == 'm' || ch == 'M') {
+        if (lval < 0 || lval > LONG_MAX / 1000L)
+          usage();
         lval *= 1000L;
+      }
+      if (lval < 0 || lval > LONG_MAX / 1000L)
+        usage();
       cinfo->mem->max_memory_to_use = lval * 1000L;
 
     } else if (keymatch(arg, "maxscans", 4)) {
