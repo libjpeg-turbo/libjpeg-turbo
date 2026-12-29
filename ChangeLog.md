@@ -150,6 +150,11 @@ decompressing a 12-bit-per-sample JPEG image with the aforementioned
 specifications.  In practice, however, the issue was only detectable with ASan
 or MSan.
 
+22. Fixed an issue whereby the libjpeg API threw the wrong error code
+(`JWRN_BOGUS_ICC` instead of `JERR_BAD_RESTART`) if an invalid restart interval
+was specified/encountered when generating/decompressing a lossless JPEG image
+with more than 8 bits per sample.
+
 
 3.1.4.1
 =======
