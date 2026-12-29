@@ -1436,15 +1436,20 @@ DLLEXPORT void tj3Free(void *buffer);
 
 
 /**
- * The maximum size of the buffer (in bytes) required to hold a JPEG image with
- * the given parameters.  The number of bytes returned by this function is
- * larger than the size of the uncompressed source image.  The reason for this
- * is that the JPEG format uses 16-bit coefficients, so it is possible for a
- * very high-quality source image with very high-frequency content to expand
- * rather than compress when converted to the JPEG format.  Such images
- * represent very rare corner cases, but since there is no way to predict the
- * size of a JPEG image prior to compression, the corner cases have to be
- * handled.
+ * The maximum size of the buffer (in bytes) required to hold a
+ * @ref TJCS_YCbCr "YCbCr", @ref TJCS_GRAY "grayscale", or @ref TJCS_RGB "RGB"
+ * JPEG image with the given parameters.  The number of bytes returned by this
+ * function is larger than the size of the uncompressed source image.  The
+ * reason for this is that the JPEG format uses 16-bit coefficients, so it is
+ * possible for a very high-quality source image with very high-frequency
+ * content to expand rather than compress when converted to the JPEG format.
+ * Such images represent very rare corner cases, but since there is no way to
+ * predict the size of a JPEG image prior to compression, the corner cases have
+ * to be handled.
+ *
+ * @note The value returned by this function may be insufficient for
+ * @ref TJCS_CMYK "CMYK" or @ref TJCS_YCCK "YCCK" JPEG images, particularly
+ * lossless CMYK JPEG images.
  *
  * @param width width (in pixels) of the image
  *
