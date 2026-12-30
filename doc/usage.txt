@@ -565,7 +565,8 @@ Switches for advanced users:
         -skip Y0,Y1     Decompress all rows of the JPEG image except those
                         between Y0 and Y1 (inclusive.)  Note that if
                         decompression scaling is being used, then Y0 and Y1 are
-                        relative to the scaled image dimensions.
+                        relative to the scaled image dimensions.  Currently
+                        this option does not work with the BMP output format.
 
         -crop WxH+X+Y   Decompress only a rectangular subregion of the image,
                         starting at point X,Y with width W and height H.  If
