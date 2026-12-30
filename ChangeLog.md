@@ -30,6 +30,12 @@ markers, non-ICC APP2 markers, and non-Adobe APP14 markers.
 marker type if, during any previous call to `tj3DecompressHeader()`,
 that marker type had been selected with `TJPARAM_SAVEMARKERS`.
 
+7. Hardened the libjpeg API against applications that may erroneously attempt
+to use a 3-component lossless scan script when generating a grayscale lossless
+JPEG image, thus causing the compressor to read beyond the image buffer.  This
+did not likely pose a security risk, since an application that abused the API
+in the aforementioned manner could never work properly.
+
 
 3.2.2
 =====
