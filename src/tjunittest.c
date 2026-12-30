@@ -1135,8 +1135,9 @@ static void extraMarkersTest(void)
     if ((handle = tj3Init(TJINIT_TRANSFORM)) == NULL)
       THROW_TJ(NULL);
 
-    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
     TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
+    TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
     TRY_TJ(handle, tj3GetICCProfile(handle, &iccBuf, &iccSize));
     if (iccBuf == NULL || iccSize != markerDataSize * 2)
       THROW("ICC profile was not extracted");

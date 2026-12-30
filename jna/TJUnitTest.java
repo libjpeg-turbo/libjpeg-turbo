@@ -1135,8 +1135,9 @@ final class TJUnitTest {
         // TJ.tj3DecompressHeader() was called.
         try (TJ.Handle handle = new TJ.Handle(TJ.INIT_TRANSFORM)) {
 
-          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 2);
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 4);
           TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
+          TJ.set(handle, TJ.PARAM_SAVEMARKERS, 2);
           TJ.getICCProfile(handle, iccBuf, iccSize);
           if (iccBuf.getValue() == null ||
               iccSize.longValue() != markerDataSize * 2)

@@ -1968,7 +1968,8 @@ DLLEXPORT int tj3DecompressHeader(tjhandle handle,
      default but allow the user to override that behavior. */
   if (this->saveMarkers == 2 || this->saveMarkers == 4 ||
       (this->init & COMPRESS) != 0)
-    jcopy_markers_setup(dinfo, (JCOPY_OPTION)this->saveMarkers);
+    jcopy_markers_setup(dinfo, (this->init & COMPRESS) != 0 ?
+                               JCOPYOPT_ALL : (JCOPY_OPTION)this->saveMarkers);
   /* jpeg_read_header() calls jpeg_abort() and returns JPEG_HEADER_TABLES_ONLY
      if the datastream is a tables-only datastream.  Since we aren't using a
      suspending data source, the only other value it can return is
