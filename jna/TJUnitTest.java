@@ -1010,9 +1010,9 @@ final class TJUnitTest {
                                        TJ.PointerReference[] dstBuf,
                                        TJ.Transform[] xform,
                                        long worstCaseSize, long markerDataSize,
-                                       long app1HeaderSize,
-                                       long app2HeaderSize,
-                                       long comHeaderSize) throws Exception {
+                                       long appHeaderSize, long iccHeaderSize,
+                                       long app2HeaderSize, long comHeaderSize)
+                                       throws Exception {
     TJ.SizeT transformBufSize = TJ.transformBufSize(handle, xform[0]);
     if (transformBufSize.longValue() != worstCaseSize)
       throw new Exception("TJ.tj3TransformBufSize() returned " +
@@ -1020,9 +1020,9 @@ final class TJUnitTest {
                          worstCaseSize);
 
     // Validate the actual marker copying behavior.
-    long jpegSizeWithoutMarkers = jpegSize.longValue() - app1HeaderSize -
-                                  app2HeaderSize * 2 - comHeaderSize -
-                                  markerDataSize * 4;
+    long jpegSizeWithoutMarkers = jpegSize.longValue() - appHeaderSize -
+                                  iccHeaderSize * 2 - app2HeaderSize -
+                                  comHeaderSize - markerDataSize * 7;
     long dstSize0 = worstCaseSize - TJ.jpegBufSize(w, h, subsamp).longValue() +
                     jpegSizeWithoutMarkers;
     TJ.SizeTReference[] dstSize =
@@ -1042,8 +1042,8 @@ final class TJUnitTest {
       iccBuf = new PointerByReference();
     TJ.PointerReference[] dstBuf =
       (TJ.PointerReference[])(new TJ.PointerReference().toArray(1));
-    long worstCaseSize, markerDataSize = 50000, app1HeaderSize = 4,
-        app2HeaderSize = 18, comHeaderSize = 4;
+    long worstCaseSize, markerDataSize = 50000, appHeaderSize = 12,
+      iccHeaderSize = 18, app2HeaderSize = 4, comHeaderSize = 4;
     TJ.SizeTByReference jpegSize = new TJ.SizeTByReference(),
       iccSize = new TJ.SizeTByReference();
     TJ.Transform[] xform = (TJ.Transform[])(new TJ.Transform().toArray(1));
@@ -1053,10 +1053,11 @@ final class TJUnitTest {
 
       for (int subsamp = 0; subsamp < TJ.NUMSAMP; subsamp++) {
 
-        // Generate a JPEG image with APP1, APP2 (ICC), and COM markers.
+        // Generate a JPEG image with APP0, APP1, APP2 (ICC and non-ICC),
+        // APP14, and COM markers.
         worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
-                        app1HeaderSize + app2HeaderSize * 2 + comHeaderSize +
-                        markerDataSize * 4;
+                        appHeaderSize + iccHeaderSize * 2 + app2HeaderSize +
+                        comHeaderSize + markerDataSize * 7;
         jpegBuf.setValue(TJ.alloc(new TJ.SizeT(worstCaseSize)));
         dstBuf[0].pointer = TJ.alloc(new TJ.SizeT(worstCaseSize));
 
@@ -1084,17 +1085,38 @@ final class TJUnitTest {
         ByteBuffer srcBB =
           jpegBuf.getValue().getByteBuffer(2, jpegSize.longValue() - 2);
         ByteBuffer dstBB =
-          jpegBuf.getValue().getByteBuffer(2 + app1HeaderSize + comHeaderSize +
-                                           markerDataSize * 2,
+          jpegBuf.getValue().getByteBuffer(2 + appHeaderSize + app2HeaderSize +
+                                           comHeaderSize + markerDataSize * 5,
                                            jpegSize.longValue() - 2);
         dstBB.put(srcBB);
-        // Add APP1 marker
+        // Add non-JFIF APP0 marker
         i = 2;
+        jpegBuf.getValue().setByte(i++, (byte)0xFF);
+        jpegBuf.getValue().setByte(i++, (byte)0xE0);
+        byteSwap16(jpegBuf, i, markerDataSize + 2);
+        i += 2;
+        jpegBuf.getValue().setMemory(i, markerDataSize, (byte)'0');
+        i += (int)markerDataSize;
+        // Add APP1 marker
         jpegBuf.getValue().setByte(i++, (byte)0xFF);
         jpegBuf.getValue().setByte(i++, (byte)0xE1);
         byteSwap16(jpegBuf, i, markerDataSize + 2);
         i += 2;
         jpegBuf.getValue().setMemory(i, markerDataSize, (byte)'1');
+        i += (int)markerDataSize;
+        // Add non-ICC APP2 marker
+        jpegBuf.getValue().setByte(i++, (byte)0xFF);
+        jpegBuf.getValue().setByte(i++, (byte)0xE2);
+        byteSwap16(jpegBuf, i, markerDataSize + 2);
+        i += 2;
+        jpegBuf.getValue().setMemory(i, markerDataSize, (byte)'2');
+        i += (int)markerDataSize;
+        // Add non-Adobe APP14 marker
+        jpegBuf.getValue().setByte(i++, (byte)0xFF);
+        jpegBuf.getValue().setByte(i++, (byte)0xEE);
+        byteSwap16(jpegBuf, i, markerDataSize + 2);
+        i += 2;
+        jpegBuf.getValue().setMemory(i, markerDataSize, (byte)'E');
         i += (int)markerDataSize;
         // Add COM marker
         jpegBuf.getValue().setByte(i++, (byte)0xFF);
@@ -1103,8 +1125,9 @@ final class TJUnitTest {
         i += 2;
         jpegBuf.getValue().setMemory(i, markerDataSize, (byte)'C');
         i += (int)markerDataSize;
-        jpegSize.setValue(new TJ.SizeT(jpegSize.longValue() + app1HeaderSize +
-                                       comHeaderSize + markerDataSize * 2));
+        jpegSize.setValue(new TJ.SizeT(jpegSize.longValue() + appHeaderSize +
+                                       app2HeaderSize + comHeaderSize +
+                                       markerDataSize * 5));
 
         // Verify that TJ.tj3TransformBufSize() returns the correct buffer size
         // for all TJ.PARAM_SAVEMARKERS values and transform options,
@@ -1121,20 +1144,23 @@ final class TJUnitTest {
           TJ.free(iccBuf.getValue());  iccBuf.setValue(null);
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 0);
           worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue();
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
 
           xform[0].options = TJ.XOPT_COPYNONE;
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
           xform[0].options = 0;
 
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 0);
@@ -1144,16 +1170,18 @@ final class TJUnitTest {
             throw new Exception("ICC profile was extracted unexpectedly");
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 2);
           worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
-                          app1HeaderSize + app2HeaderSize * 2 + comHeaderSize +
-                          markerDataSize * 4;
+                          appHeaderSize + iccHeaderSize * 2 + app2HeaderSize +
+                          comHeaderSize + markerDataSize * 7;
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
 
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 4);
           TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
@@ -1163,18 +1191,21 @@ final class TJUnitTest {
             throw new Exception("ICC profile was not extracted");
           TJ.free(iccBuf.getValue());  iccBuf.setValue(null);
           worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
-                          app2HeaderSize * 2 + markerDataSize * 2;
+                          iccHeaderSize * 2 + app2HeaderSize +
+                          markerDataSize * 3;
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 3);
           worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
-                          app1HeaderSize + comHeaderSize + markerDataSize * 2;
+                          appHeaderSize + comHeaderSize + markerDataSize * 4;
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
 
           TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
           if (TJ.tj3GetICCProfile(handle, iccBuf, iccSize) != -1 ||
@@ -1182,15 +1213,18 @@ final class TJUnitTest {
             throw new Exception("ICC profile was extracted unexpectedly");
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 4);
           worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue() +
-                          app2HeaderSize * 2 + markerDataSize * 2;
+                          iccHeaderSize * 2 + app2HeaderSize +
+                          markerDataSize * 3;
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
 
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 1);
           TJ.decompressHeader(handle, jpegBuf.getValue(), jpegSize.getValue());
@@ -1201,14 +1235,16 @@ final class TJUnitTest {
                           comHeaderSize + markerDataSize;
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
           TJ.set(handle, TJ.PARAM_SAVEMARKERS, 0);
           worstCaseSize = TJ.jpegBufSize(w, h, subsamp).longValue();
           checktj3TransformBufSize(handle, jpegBuf, jpegSize, w, h, subsamp,
                                    dstBuf, xform, worstCaseSize,
-                                   markerDataSize, app1HeaderSize,
-                                   app2HeaderSize, comHeaderSize);
+                                   markerDataSize, appHeaderSize,
+                                   iccHeaderSize, app2HeaderSize,
+                                   comHeaderSize);
 
         }  // try (handle)
 

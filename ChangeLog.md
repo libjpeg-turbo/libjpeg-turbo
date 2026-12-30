@@ -22,6 +22,9 @@ with more than 8 bits per sample.
 4. Fixed an issue whereby the djpeg `-map` option did not work properly with
 `-precision 12` unless `-precision 12` was specified first.
 
+5. `tj3TransformBufSize()` now accounts for the size of all non-JFIF APP0
+markers, non-ICC APP2 markers, and non-Adobe APP14 markers.
+
 
 3.2.2
 =====
