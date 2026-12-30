@@ -223,6 +223,9 @@ with more than 8 bits per sample.
 
 35. The djpeg `-map` option now works with 12-bit binary PPM files.
 
+36. Fixed an issue whereby the djpeg `-map` option did not work properly with
+`-precision 12` unless `-precision 12` was specified first.
+
 
 3.0.4
 =====

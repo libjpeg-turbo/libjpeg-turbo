@@ -193,6 +193,9 @@ parse_switches(j_decompress_ptr cinfo, int argc, char **argv,
 {
   int argn;
   char *arg;
+#ifdef QUANT_2PASS_SUPPORTED
+  char *maparg = NULL;          /* saves -map parm if any */
+#endif
 
   /* Set up default JPEG parameters. */
   requested_fmt = DEFAULT_FMT;  /* set default output file format */
@@ -324,26 +327,14 @@ parse_switches(j_decompress_ptr cinfo, int argc, char **argv,
 
     } else if (keymatch(arg, "map", 3)) {
       /* Quantize to a color map taken from an input file. */
+#ifdef QUANT_2PASS_SUPPORTED
       if (++argn >= argc)       /* advance to next argument */
         usage();
-      if (for_real) {           /* too expensive to do twice! */
-#ifdef QUANT_2PASS_SUPPORTED    /* otherwise can't quantize to supplied map */
-        FILE *mapfile;
-
-        if ((mapfile = fopen(argv[argn], READ_BINARY)) == NULL) {
-          fprintf(stderr, "%s: can't open %s\n", progname, argv[argn]);
-          exit(EXIT_FAILURE);
-        }
-        if (cinfo->data_precision == 12)
-          read_color_map_12(cinfo, mapfile);
-        else
-          read_color_map(cinfo, mapfile);
-        fclose(mapfile);
-        cinfo->quantize_colors = TRUE;
+      maparg = argv[argn];
+      /* We must postpone reading the file in case -precision appears. */
 #else
-        ERREXIT(cinfo, JERR_NOT_COMPILED);
+      ERREXIT(cinfo, JERR_NOT_COMPILED);
 #endif
-      }
 
     } else if (keymatch(arg, "maxmemory", 3)) {
       /* Maximum memory in Kb (or Mb with 'm'). */
@@ -443,6 +434,28 @@ parse_switches(j_decompress_ptr cinfo, int argc, char **argv,
     } else {
       usage();                  /* bogus switch */
     }
+  }
+
+  /* Post-switch-scanning cleanup */
+
+  if (for_real) {               /* too expensive to do twice! */
+
+#ifdef QUANT_2PASS_SUPPORTED    /* otherwise can't quantize to supplied map */
+    if (maparg != NULL) {       /* process -map if it was present */
+      FILE *mapfile;
+
+      if ((mapfile = fopen(maparg, READ_BINARY)) == NULL) {
+        fprintf(stderr, "%s: can't open %s\n", progname, maparg);
+        exit(EXIT_FAILURE);
+      }
+      if (cinfo->data_precision == 12)
+        read_color_map_12(cinfo, mapfile);
+      else
+        read_color_map(cinfo, mapfile);
+      fclose(mapfile);
+      cinfo->quantize_colors = TRUE;
+    }
+#endif
   }
 
   return argn;                  /* return index of next arg (file name) */
