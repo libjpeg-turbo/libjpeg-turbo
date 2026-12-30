@@ -298,6 +298,7 @@ validate_script(j_compress_ptr cinfo)
 #ifdef C_LOSSLESS_SUPPORTED
     cinfo->master->lossless = TRUE;
     cinfo->progressive_mode = FALSE;
+    jpeg_default_colorspace(cinfo);
     for (ci = 0; ci < cinfo->num_components; ci++)
       component_sent[ci] = FALSE;
 #else

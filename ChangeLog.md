@@ -160,6 +160,12 @@ with more than 8 bits per sample.
 24. Fixed an issue whereby the djpeg `-map` option did not work properly with
 `-precision 12` unless `-precision 12` was specified first.
 
+25. Hardened the libjpeg API against applications that may erroneously attempt
+to use a 3-component lossless scan script when generating a grayscale lossless
+JPEG image, thus causing the compressor to read beyond the image buffer.  This
+did not likely pose a security risk, since an application that abused the API
+in the aforementioned manner could never work properly.
+
 
 3.1.4.1
 =======
