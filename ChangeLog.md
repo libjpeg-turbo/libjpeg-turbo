@@ -221,6 +221,8 @@ or MSan.
 was specified/encountered when generating/decompressing a lossless JPEG image
 with more than 8 bits per sample.
 
+35. The djpeg `-map` option now works with 12-bit binary PPM files.
+
 
 3.0.4
 =====
