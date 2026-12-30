@@ -60,10 +60,12 @@ MD5_TESTORIG_RGB_JPG=71d7dca7216d78641519683e588842f3
 
 MD5_TESTORIG_RGB_128_PPM=431681fc0a2cb55dcd4743c82904547d
 MD5_TESTORIG_RGB_MAP128_PPM=2c12f2f9cfc6559724c8316f412746d0
+MD5_TESTORIG_RGB_8TO12_GIFMAP128_PPM=8a97baee8e931dff0b78733b2ba24fa6
 MD5_TESTORIG_RGB_128_JPG=8a3dcd318359a29f653a2d975af61985
 MD5_TESTORIG_12_RGB_128_JPG=95ca159af10b726e5f89774329215982
 MD5_TESTORIG_RGB_256_PPM=cdf99d1c5c7789fdce63c263b401c038
 MD5_TESTORIG_RGB_MAP256_PPM=7b53e9f173947230206c41fd508ab3d3
+MD5_TESTORIG_RGB_8TO12_GIFMAP256_PPM=5b7a19af3d526800bcc4c3050badcfbb
 MD5_TESTORIG_RGB_256_JPG=af7e5ae99617cc02faeb3fd4369f29f4
 MD5_TESTORIG_12_RGB_256_JPG=ff778f6d5583b51e8818829ee2b0391c
 
@@ -174,6 +176,18 @@ for precision in 8 12; do
 					$OUTDIR/${basename}_rgb.jpg
 				compareppm $OUTDIR/${basename}_rgb_map${colors}.$ext
 				rm $OUTDIR/${basename}_rgb_map${colors}.$ext
+				if [ $precision -eq 8 ]; then
+					runme $EXEDIR/djpeg -gif -quantize $colors \
+						-outfile $OUTDIR/${basename}_rgb_${colors}.gif \
+						$OUTDIR/${basename}_rgb.jpg
+					runme $EXEDIR/djpeg $extarg \
+						-map $OUTDIR/${basename}_rgb_${colors}.gif -precision 12 \
+						-outfile $OUTDIR/${basename}_rgb_8to12_gifmap${colors}.$ext \
+						$OUTDIR/${basename}_rgb.jpg
+					compareppm $OUTDIR/${basename}_rgb_8to12_gifmap${colors}.$ext
+					rm $OUTDIR/${basename}_rgb_${colors}.gif \
+						$OUTDIR/${basename}_rgb_8to12_gifmap${colors}.$ext
+				fi
 			fi
 			runme $EXEDIR/cjpeg -verbose -precision $precision -lossless 1 -noicc \
 				-outfile $OUTDIR/${basename}_rgb_${colors}.jpg \
