@@ -170,6 +170,7 @@ usage(void)
   fprintf(stderr, "  -memsrc        Load input file into memory before decompressing\n");
   fprintf(stderr, "  -report        Report decompression progress\n");
   fprintf(stderr, "  -skip Y0,Y1    Decompress all rows except those between Y0 and Y1 (inclusive)\n");
+  fprintf(stderr, "                 [requires PNG, PBMPLUS (PPM/PGM), Targa, or GIF output format]\n");
   fprintf(stderr, "  -crop WxH+X+Y  Decompress only a rectangular subregion of the image\n");
   fprintf(stderr, "                 [requires PBMPLUS (PPM/PGM), GIF, or Targa output format]\n");
   fprintf(stderr, "  -strict        Treat all warnings as fatal\n");
