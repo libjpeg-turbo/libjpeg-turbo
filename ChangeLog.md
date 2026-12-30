@@ -17,6 +17,8 @@ not applied if context rows were enabled.
 was specified/encountered when generating/decompressing a lossless JPEG image
 with more than 8 bits per sample.
 
+3. The djpeg `-map` option now works with 12-bit binary PPM files.
+
 
 3.2.2
 =====

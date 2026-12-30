@@ -210,14 +210,51 @@ read_ppm_map(j_decompress_ptr cinfo, FILE *infile)
     break;
 
   case '6':                     /* it's a raw-format PPM file */
-    for (row = 0; row < h; row++) {
-      for (col = 0; col < w; col++) {
-        R = getc(infile);
-        G = getc(infile);
-        B = getc(infile);
-        if (R == EOF || G == EOF || B == EOF)
-          ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
-        add_map_entry(cinfo, R, G, B);
+    if (cinfo->data_precision == 12) {
+      int temp;
+
+      for (row = 0; row < h; row++) {
+        for (col = 0; col < w; col++) {
+          if ((temp = getc(infile)) == EOF)
+            ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
+          R = temp << 8;
+          if ((temp = getc(infile)) == EOF)
+            ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
+          R |= temp;
+          if (R < 0 || R > (int)maxval)
+            ERREXIT(cinfo, JERR_PPM_OUTOFRANGE);
+
+          if ((temp = getc(infile)) == EOF)
+            ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
+          G = temp << 8;
+          if ((temp = getc(infile)) == EOF)
+            ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
+          G |= temp;
+          if (G < 0 || G > (int)maxval)
+            ERREXIT(cinfo, JERR_PPM_OUTOFRANGE);
+
+          if ((temp = getc(infile)) == EOF)
+            ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
+          B = temp << 8;
+          if ((temp = getc(infile)) == EOF)
+            ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
+          B |= temp;
+          if (B < 0 || B > (int)maxval)
+            ERREXIT(cinfo, JERR_PPM_OUTOFRANGE);
+
+          add_map_entry(cinfo, R, G, B);
+        }
+      }
+    } else {
+      for (row = 0; row < h; row++) {
+        for (col = 0; col < w; col++) {
+          R = getc(infile);
+          G = getc(infile);
+          B = getc(infile);
+          if (R == EOF || G == EOF || B == EOF)
+            ERREXIT(cinfo, JERR_BAD_CMAP_FILE);
+          add_map_entry(cinfo, R, G, B);
+        }
       }
     }
     break;
