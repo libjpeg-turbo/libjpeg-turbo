@@ -990,10 +990,10 @@ enum TJPARAM {
    * the source image to the destination image.
    * - `2` *[default]* Copy all extra markers from the source image to the
    * destination image.
-   * - `3` Copy all extra markers, except ICC profile data (APP2 markers), from
-   * the source image to the destination image.
-   * - `4` Do not copy any extra markers, except ICC profile data (APP2
+   * - `3` Copy all extra markers, except ICC profile data (and other APP2
    * markers), from the source image to the destination image.
+   * - `4` Do not copy any extra markers, except ICC profile data (and other
+   * APP2 markers), from the source image to the destination image.
    *
    * #TJXOPT_COPYNONE overrides this parameter for a particular transform.
    * This parameter overrides any ICC profile that was previously associated

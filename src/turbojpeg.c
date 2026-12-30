@@ -144,7 +144,7 @@ typedef struct _tjinstance {
   int saveMarkers;
   unsigned char *iccBuf, *tempICCBuf;
   size_t iccSize, tempICCSize, decompICCSize, decompMarkerSize,
-         decompCommentSize;
+         decompCommentSize, decompAPP2Size;
 } tjinstance;
 
 static tjhandle _tjInitCompress(tjinstance *this);
@@ -1963,9 +1963,37 @@ DLLEXPORT int tj3DecompressHeader(tjhandle handle,
   if ((this->init & COMPRESS) != 0) {
     this->decompMarkerSize = 0;
     for (marker = dinfo->marker_list; marker != NULL; marker = marker->next) {
-      if (marker->marker != JPEG_APP0 + 2 && marker->marker != JPEG_APP0 &&
-          marker->marker != JPEG_APP0 + 14 && marker->marker != JPEG_COM)
+      /* Skip JFIF marker */
+      if (marker->marker == JPEG_APP0 && marker->data_length >= 5 &&
+          marker->data[0] == 'J' && marker->data[1] == 'F' &&
+          marker->data[2] == 'I' && marker->data[3] == 'F' &&
+          marker->data[4] == 0)
+        continue;
+      /* Skip Adobe marker */
+      if (marker->marker == JPEG_APP0 + 14 && marker->data_length >= 5 &&
+          marker->data[0] == 'A' && marker->data[1] == 'd' &&
+          marker->data[2] == 'o' && marker->data[3] == 'b' &&
+          marker->data[4] == 'e')
+        continue;
+      if (marker->marker != JPEG_APP0 + 2 && marker->marker != JPEG_COM)
         this->decompMarkerSize += marker->data_length + 4;
+    }
+  }
+
+  if ((this->init & COMPRESS) != 0) {
+    this->decompAPP2Size = 0;
+    for (marker = dinfo->marker_list; marker != NULL; marker = marker->next) {
+      /* Skip ICC markers */
+      if (marker->marker == JPEG_APP0 + 2 && marker->data_length >= 14 &&
+          marker->data[0] == 'I' && marker->data[1] == 'C' &&
+          marker->data[2] == 'C' && marker->data[3] == '_' &&
+          marker->data[4] == 'P' && marker->data[5] == 'R' &&
+          marker->data[6] == 'O' && marker->data[7] == 'F' &&
+          marker->data[8] == 'I' && marker->data[9] == 'L' &&
+          marker->data[10] == 'E' && marker->data[11] == 0x0)
+        continue;
+      if (marker->marker == JPEG_APP0 + 2)
+        this->decompAPP2Size += marker->data_length + 4;
     }
   }
 
@@ -3020,7 +3048,8 @@ DLLEXPORT size_t tj3TransformBufSize(tjhandle handle,
       !(transform->options & TJXOPT_COPYNONE))
     retval += (this->decompICCSize ?
                this->decompICCSize +
-               18 * jdiv_round_up(this->decompICCSize, 65519L) : 0);
+               18 * jdiv_round_up(this->decompICCSize, 65519L) : 0) +
+              this->decompAPP2Size;
   else
     retval += (this->iccSize ?
                this->iccSize + 18 * jdiv_round_up(this->iccSize, 65519L) : 0);

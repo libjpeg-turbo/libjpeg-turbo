@@ -1021,8 +1021,9 @@ bailout:
     BAILOUT() \
   } \
   /* Validate the actual marker copying behavior. */ \
-  jpegSizeWithoutMarkers = jpegSize - app1HeaderSize - app2HeaderSize * 2 - \
-                           comHeaderSize - markerDataSize * 4; \
+  jpegSizeWithoutMarkers = jpegSize - appHeaderSize - iccHeaderSize * 2 - \
+                           app2HeaderSize - comHeaderSize - \
+                           markerDataSize * 7; \
   dstSize = dstSize0 = worstCaseSize - tj3JPEGBufSize(w, h, subsamp) + \
                        jpegSizeWithoutMarkers; \
   TRY_TJ(handle, tj3Transform(handle, jpegBuf, jpegSize, 1, &dstBuf, \
@@ -1041,21 +1042,24 @@ static void extraMarkersTest(void)
   unsigned char *jpegBuf = NULL, *dstBuf = NULL, *iccBuf = NULL;
   tjhandle handle = NULL;
   size_t worstCaseSize = 0, jpegSize, markerDataSize = 50000,
-         app1HeaderSize = 4, app2HeaderSize = 18, comHeaderSize = 4, iccSize;
+         appHeaderSize = 12, iccHeaderSize = 18, app2HeaderSize = 4,
+         comHeaderSize = 4, iccSize;
   tjtransform xform;
 
   memset(&xform, 0, sizeof(tjtransform));
 
   for (subsamp = 0; subsamp < TJ_NUMSAMP; subsamp++) {
-    /* Generate a JPEG image with APP1, APP2 (ICC), and COM markers. */
+    /* Generate a JPEG image with APP0, APP1, APP2 (ICC and non-ICC), APP14,
+       and COM markers. */
     if ((srcBuf = malloc(w * h * 4 * sampleSize)) == NULL)
       THROW("Memory allocation failure");
     for (i = 0; i < w * h * 4; i++) {
       if (rand() < RAND_MAX / 2) setVal(srcBuf, i, 0);
       else setVal(srcBuf, i, maxSample);
     }
-    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
-                    app2HeaderSize * 2 + comHeaderSize + markerDataSize * 4;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + appHeaderSize +
+                    iccHeaderSize * 2 + app2HeaderSize + comHeaderSize +
+                    markerDataSize * 7;
     if ((jpegBuf = (unsigned char *)tj3Alloc(worstCaseSize)) == NULL ||
         (dstBuf = (unsigned char *)tj3Alloc(worstCaseSize)) == NULL)
       THROW("Memory allocation failure");
@@ -1079,15 +1083,37 @@ static void extraMarkersTest(void)
     tj3Destroy(handle);  handle = NULL;
 
     /* Move JPEG header and image data to make room for additional markers. */
-    memmove(&jpegBuf[2 + app1HeaderSize + comHeaderSize + markerDataSize * 2],
+    memmove(&jpegBuf[2 + appHeaderSize + app2HeaderSize + comHeaderSize +
+                     markerDataSize * 5],
             &jpegBuf[2], jpegSize - 2);
-    /* Add APP1 marker */
+    /* Add non-JFIF APP0 marker */
     i = 2;
+    jpegBuf[i++] = 0xFF;
+    jpegBuf[i++] = 0xE0;
+    BYTESWAP16(jpegBuf, i, markerDataSize + 2);
+    i += 2;
+    memset(&jpegBuf[i], '0', markerDataSize);
+    i += markerDataSize;
+    /* Add APP1 marker */
     jpegBuf[i++] = 0xFF;
     jpegBuf[i++] = 0xE1;
     BYTESWAP16(jpegBuf, i, markerDataSize + 2);
     i += 2;
     memset(&jpegBuf[i], '1', markerDataSize);
+    i += markerDataSize;
+    /* Add non-ICC APP2 marker */
+    jpegBuf[i++] = 0xFF;
+    jpegBuf[i++] = 0xE2;
+    BYTESWAP16(jpegBuf, i, markerDataSize + 2);
+    i += 2;
+    memset(&jpegBuf[i], '2', markerDataSize);
+    i += markerDataSize;
+    /* Add non-Adobe APP14 marker */
+    jpegBuf[i++] = 0xFF;
+    jpegBuf[i++] = 0xEE;
+    BYTESWAP16(jpegBuf, i, markerDataSize + 2);
+    i += 2;
+    memset(&jpegBuf[i], 'E', markerDataSize);
     i += markerDataSize;
     /* Add COM marker */
     jpegBuf[i++] = 0xFF;
@@ -1096,7 +1122,8 @@ static void extraMarkersTest(void)
     i += 2;
     memset(&jpegBuf[i], 'C', markerDataSize);
     i += markerDataSize;
-    jpegSize += app1HeaderSize + comHeaderSize + markerDataSize * 2;
+    jpegSize += appHeaderSize + app2HeaderSize + comHeaderSize +
+                markerDataSize * 5;
 
     /* Verify that tj3TransformBufSize() returns the correct buffer size for
        all TJPARAM_SAVEMARKERS values and transform options, irrespective of
@@ -1127,8 +1154,9 @@ static void extraMarkersTest(void)
       THROW("ICC profile was extracted unexpectedly");
     CHECK_TJ3TRANSFORMBUFSIZE();
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 2));
-    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
-                    app2HeaderSize * 2 + comHeaderSize + markerDataSize * 4;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + appHeaderSize +
+                    iccHeaderSize * 2 + app2HeaderSize + comHeaderSize +
+                    markerDataSize * 7;
     CHECK_TJ3TRANSFORMBUFSIZE();
 
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
@@ -1137,12 +1165,12 @@ static void extraMarkersTest(void)
     if (iccBuf == NULL || iccSize != markerDataSize * 2)
       THROW("ICC profile was not extracted");
     tj3Free(iccBuf);  iccBuf = NULL;
-    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize * 2 +
-                    markerDataSize * 2;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + iccHeaderSize * 2 +
+                    app2HeaderSize + markerDataSize * 3;
     CHECK_TJ3TRANSFORMBUFSIZE();
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 3));
-    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app1HeaderSize +
-                    comHeaderSize + markerDataSize * 2;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + appHeaderSize +
+                    comHeaderSize + markerDataSize * 4;
     CHECK_TJ3TRANSFORMBUFSIZE();
 
     TRY_TJ(handle, tj3DecompressHeader(handle, jpegBuf, jpegSize));
@@ -1151,8 +1179,8 @@ static void extraMarkersTest(void)
       THROW("ICC profile was extracted unexpectedly");
     CHECK_TJ3TRANSFORMBUFSIZE();
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 4));
-    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + app2HeaderSize * 2 +
-                    markerDataSize * 2;
+    worstCaseSize = tj3JPEGBufSize(w, h, subsamp) + iccHeaderSize * 2 +
+                    app2HeaderSize + markerDataSize * 3;
     CHECK_TJ3TRANSFORMBUFSIZE();
 
     TRY_TJ(handle, tj3Set(handle, TJPARAM_SAVEMARKERS, 1));
