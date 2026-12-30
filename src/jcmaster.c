@@ -748,6 +748,9 @@ jinit_c_master_control(j_compress_ptr cinfo, boolean transcode_only)
     int ci;
     jpeg_component_info *compptr;
 
+    if (transcode_only)
+      ERREXIT(cinfo, JERR_NOTIMPL);
+
     cinfo->raw_data_in = FALSE;
     cinfo->smoothing_factor = 0;
     jpeg_default_colorspace(cinfo);
