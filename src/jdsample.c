@@ -68,6 +68,7 @@ sep_upsample(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
   int ci;
   jpeg_component_info *compptr;
   JDIMENSION num_rows;
+  JDIMENSION output_scanline_saved = 0;
 
   /* Fill the conversion buffer, if it's empty */
   if (upsample->next_row_out >= cinfo->max_v_samp_factor) {
@@ -97,10 +98,33 @@ sep_upsample(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
   if (num_rows > out_rows_avail)
     num_rows = out_rows_avail;
 
+  /* If context rows are enabled (which is the case for h2v2 and h1v2 fancy
+   * upsampling, and h2v2 merged upsampling with 9/8, 11/8, 13/8, and 15/8
+   * scaling), then a single jpeg_read_scanlines() call near the end of an iMCU
+   * row may also post-process the first rows in the next iMCU row, if the
+   * number of scanlines requested and available in the output buffer exceeds
+   * the number of rows remaining in the current iMCU row.  Since
+   * cinfo->output_scanline is updated right before jpeg_read_scanlines()
+   * returns, it will not have been updated when post-processing the first rows
+   * in the next iMCU row.  The standalone dithered RGB565 color converters set
+   * the dither matrix row based on cinfo->output_scanline, so we need to
+   * temporarily update it for them.
+   *
+   * This is admittedly a hack, so it is only enabled for the specific cases
+   * that need it.
+   */
+  if (cinfo->out_color_space == JCS_RGB565 &&
+      cinfo->upsample->need_context_rows) {
+    output_scanline_saved = cinfo->output_scanline;
+    cinfo->output_scanline = cinfo->output_height - upsample->rows_to_go;
+  }
   (*cinfo->cconvert->_color_convert) (cinfo, upsample->color_buf,
                                       (JDIMENSION)upsample->next_row_out,
                                       output_buf + *out_row_ctr,
                                       (int)num_rows);
+  if (cinfo->out_color_space == JCS_RGB565 &&
+      cinfo->upsample->need_context_rows)
+    cinfo->output_scanline = output_scanline_saved;
 
   /* Adjust counts */
   *out_row_ctr += num_rows;
