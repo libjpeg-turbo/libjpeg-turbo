@@ -232,6 +232,11 @@ JPEG image, thus causing the compressor to read beyond the image buffer.  This
 did not likely pose a security risk, since an application that abused the API
 in the aforementioned manner could never work properly.
 
+38. Fixed an issue whereby the standalone (non-merged) RGB565 color converters
+produced incorrect dithered output in certain cases when decompressing more
+than one scanline at a time from a 4:2:0 or 4:4:0 JPEG image using fancy
+upsampling.
+
 
 3.0.4
 =====
