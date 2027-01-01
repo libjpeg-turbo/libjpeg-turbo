@@ -6,7 +6,8 @@
  * Modified 2011 by Guido Vollbeding.
  * libjpeg-turbo Modifications:
  * Copyright 2009 Pierre Ossman <ossman@cendio.se> for Cendio AB
- * Copyright (C) 2009, 2011-2012, 2014-2015, 2022, 2024-2025, D. R. Commander.
+ * Copyright (C) 2009, 2011-2012, 2014-2015, 2022, 2024-2025, 2027,
+ *           D. R. Commander.
  * Copyright (C) 2013, Linaro Limited.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
@@ -454,6 +455,8 @@ ycck_cmyk_convert(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
 }
 
 
+#if BITS_IN_JSAMPLE == 8
+
 /*
  * RGB565 conversion
  */
@@ -603,6 +606,8 @@ gray_rgb565D_convert(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
   else
     gray_rgb565D_convert_le(cinfo, input_buf, input_row, output_buf, num_rows);
 }
+
+#endif
 
 
 /*
@@ -817,6 +822,7 @@ _jinit_color_deconverter(j_decompress_ptr cinfo)
       ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
     break;
 
+#if BITS_IN_JSAMPLE == 8
   case JCS_RGB565:
 #ifdef D_LOSSLESS_SUPPORTED
     if (cinfo->master->lossless)
@@ -853,6 +859,7 @@ _jinit_color_deconverter(j_decompress_ptr cinfo)
         ERREXIT(cinfo, JERR_CONVERSION_NOTIMPL);
     }
     break;
+#endif
 
   case JCS_CMYK:
 #ifdef D_LOSSLESS_SUPPORTED
